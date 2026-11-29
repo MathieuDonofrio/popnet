@@ -182,6 +182,20 @@
       },
       "sloc": 1802,
       "p95": 6
+    },
+    {
+      "commit": "6652b1fc8fe8f3258c5f379d3e59426e662b8afa",
+      "recorded_at": "2026-11-29T17:46:20+00:00",
+      "code_coverage": {
+        "covered": 1285,
+        "total": 1422
+      },
+      "requirement_coverage": {
+        "covered": 23,
+        "total": 24
+      },
+      "sloc": 1836,
+      "p95": 5
     }
   ]
 }
