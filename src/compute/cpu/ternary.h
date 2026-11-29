@@ -26,8 +26,12 @@ constexpr size_t row_bytes(size_t row_elements) { return 2 * plane_bytes(row_ele
 
 constexpr size_t storage_bytes(popnet_shape shape)
 {
-  // Each row occupies at most one byte per element, so a representable numel bounds this product.
-  return shape.dim[0] * shape.dim[1] * shape.dim[2] * row_bytes(shape.dim[3]);
+  const size_t rows = shape.dim[0] * shape.dim[1] * shape.dim[2];
+  const size_t bytes_per_row = row_bytes(shape.dim[3]);
+
+  // A one-element row still needs one byte for each of the two bitplanes.
+  if (rows > SIZE_MAX / bytes_per_row) return 0;
+  return rows * bytes_per_row;
 }
 
 } // namespace ternary
