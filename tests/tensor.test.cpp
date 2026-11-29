@@ -11,6 +11,42 @@ TEST_CASE("popnet_numel computes number of elements correctly")
   REQUIRE(popnet_numel(shape) == 2 * 3 * 4 * 5);
 }
 
+// @verifies REQ-0013: Checks the byte count for each storage format and null.
+TEST_CASE("popnet_nbytes reports the data buffer allocation size")
+{
+  auto* f32 = popnet_empty(popnet_dtype_f32, {{1, 1, 1, 1024}});
+  auto* i8 = popnet_empty(popnet_dtype_i8, {{1, 1, 1, 4096}});
+  auto* ternary = popnet_empty(popnet_dtype_ternary, {{1, 1, 1024, 9}});
+  REQUIRE(f32 != nullptr);
+  REQUIRE(i8 != nullptr);
+  REQUIRE(ternary != nullptr);
+
+  CHECK(popnet_nbytes(f32) == 4096);
+  CHECK(popnet_nbytes(i8) == 4096);
+  // Each nine-element row needs two bytes for each of its two bitplanes.
+  CHECK(popnet_nbytes(ternary) == 4096);
+  CHECK(popnet_nbytes(nullptr) == 0);
+
+  popnet_free(ternary);
+  popnet_free(i8);
+  popnet_free(f32);
+}
+
+// @verifies REQ-0013: Checks that the byte count includes allocation alignment padding.
+TEST_CASE("popnet_nbytes includes alignment padding")
+{
+  auto* scalar = popnet_empty(popnet_dtype_i8, popnet_scalar_shape);
+  auto* pair = popnet_empty(popnet_dtype_i8, {{1, 1, 1, 2}});
+  REQUIRE(scalar != nullptr);
+  REQUIRE(pair != nullptr);
+
+  CHECK(popnet_nbytes(scalar) > 1);
+  CHECK(popnet_nbytes(pair) == popnet_nbytes(scalar));
+
+  popnet_free(pair);
+  popnet_free(scalar);
+}
+
 // @verifies REQ-0010: Checks allocation metadata and independent storage.
 // @verifies REQ-0013: Checks metadata queries on newly allocated tensors.
 TEST_CASE("popnet_empty")
@@ -40,6 +76,17 @@ TEST_CASE("popnet_empty returns null for unrepresentable storage size")
 
   CHECK(tensor == nullptr);
 
+  popnet_free(tensor);
+}
+
+// @verifies REQ-0023: Checks that per-row packing cannot overflow the storage size.
+TEST_CASE("popnet_empty returns null for unrepresentable ternary storage size")
+{
+  const popnet_shape shape{{SIZE_MAX / 2 + 2, 1, 1, 1}};
+
+  auto* tensor = popnet_empty(popnet_dtype_ternary, shape);
+
+  CHECK(tensor == nullptr);
   popnet_free(tensor);
 }
 

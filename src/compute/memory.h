@@ -10,7 +10,9 @@ enum class memcpy_kind
   device_to_device
 };
 
-void* popnet_alloc(popnet_dtype dtype, popnet_shape shape) noexcept;
+size_t popnet_storage_size(popnet_dtype dtype, popnet_shape shape) noexcept;
+
+void* popnet_alloc(size_t size) noexcept;
 
 void popnet_free(void* ptr) noexcept;
 

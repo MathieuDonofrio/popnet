@@ -171,6 +171,8 @@ POPNET_API void popnet_free(popnet_tensor* tensor);
 POPNET_API popnet_dtype popnet_dtypeof(const popnet_tensor* tensor);
 POPNET_API popnet_shape popnet_shapeof(const popnet_tensor* tensor);
 POPNET_API popnet_op popnet_opof(const popnet_tensor* tensor);
+/** Returns the bytes requested for the tensor's data buffer, including padding. Returns zero for null. **/
+POPNET_API size_t popnet_nbytes(const popnet_tensor* tensor);
 
 /**
  * Copies n elements from src into the tensor at element offset; other elements are unchanged.
@@ -243,8 +245,6 @@ POPNET_API popnet_tensor* popnet_div(popnet_tensor* a, popnet_tensor* b);
 
 /**
  * @name Elementwise unary operations
- * Preserve the input shape. Angles are in radians; log is the natural logarithm.
- * ReLU is max(x, 0); sigmoid is 1 / (1 + exp(-x)).
  * @{
  **/
 POPNET_API popnet_tensor* popnet_abs(popnet_tensor* a);

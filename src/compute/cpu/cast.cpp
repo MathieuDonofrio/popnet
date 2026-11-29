@@ -35,6 +35,7 @@ template <typename T> void unpack_block(const uint8_t* src, T* dst, size_t count
     dst[i] = static_cast<T>(neg ? -1 : nonzero);
   }
 }
+
 template <typename Src, typename Dst>
 void cast_packed(const popnet_tensor* input, popnet_tensor* output, void (*convert)(const Src*, Dst*, size_t))
 {

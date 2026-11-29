@@ -6,19 +6,26 @@
 
 #include "ternary.h"
 
-void* popnet_alloc(popnet_dtype dtype, popnet_shape shape) noexcept
+namespace
+{
+// Separate allocations on cache-line-sized boundaries; use a fallback when the library exposes no hint.
+#ifndef __cpp_lib_hardware_interference_size
+constexpr size_t alignment = 64;
+#else
+constexpr size_t alignment = std::hardware_destructive_interference_size;
+#endif
+} // namespace
+
+size_t popnet_storage_size(popnet_dtype dtype, popnet_shape shape) noexcept
 {
   const size_t nelems = popnet_numel(shape);
 
-  if (nelems == 0) return nullptr;
-
   size_t size = 0;
-
   switch (dtype)
   {
   case popnet_dtype_f32:
   {
-    if (nelems > SIZE_MAX / sizeof(float)) return nullptr;
+    if (nelems > SIZE_MAX / sizeof(float)) return 0;
     size = sizeof(float) * nelems;
     break;
   }
@@ -27,30 +34,22 @@ void* popnet_alloc(popnet_dtype dtype, popnet_shape shape) noexcept
   default: POPNET_UNSUPPORTED("Unsupported CPU allocation dtype"); break;
   }
 
-  POPNET_EXPECT(size > 0);
-
-  // Separate allocations on cache-line-sized boundaries; use a fallback when the library exposes no hint.
-#ifndef __cpp_lib_hardware_interference_size
-  constexpr size_t alignment = 64;
-#else
-  constexpr size_t alignment = std::hardware_destructive_interference_size;
-#endif
-
-#ifdef _MSC_VER
-  void* ptr = _aligned_malloc(size, alignment);
-#else
-  // aligned_alloc requires the allocation size to be a multiple of its alignment.
+  // Round the requested buffer size to the allocation alignment on every platform.
   const size_t remainder = size % alignment;
   const size_t padding = remainder ? alignment - remainder : 0;
 
-  if (size > SIZE_MAX - padding) return nullptr;
+  if (size > SIZE_MAX - padding) return 0;
 
-  const size_t padded_size = size + padding;
+  return size + padding;
+}
 
-  void* ptr = aligned_alloc(alignment, padded_size);
+void* popnet_alloc(size_t size) noexcept
+{
+#ifdef _MSC_VER
+  return _aligned_malloc(size, alignment);
+#else
+  return aligned_alloc(alignment, size);
 #endif
-
-  return ptr;
 }
 
 void popnet_free(void* ptr) noexcept

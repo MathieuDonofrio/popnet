@@ -9,11 +9,15 @@ popnet_tensor* popnet_empty(popnet_dtype dtype, popnet_shape shape)
   POPNET_EXPECT(popnet_valid_dtype(dtype));
   POPNET_EXPECT(popnet_valid_shape(shape));
 
+  const size_t size = popnet_storage_size(dtype, shape);
+
+  if (size == 0) return nullptr;
+
   popnet_tensor* tensor = new (std::nothrow) popnet_tensor();
 
   if (!tensor) return nullptr;
 
-  void* data = popnet_alloc(dtype, shape);
+  void* data = popnet_alloc(size);
 
   if (!data)
   {
@@ -56,6 +60,11 @@ popnet_dtype popnet_dtypeof(const popnet_tensor* tensor) { return tensor ? tenso
 popnet_shape popnet_shapeof(const popnet_tensor* tensor) { return tensor ? tensor->shape : popnet_shape{0}; }
 
 popnet_op popnet_opof(const popnet_tensor* tensor) { return tensor ? tensor->op : popnet_op_none; }
+
+size_t popnet_nbytes(const popnet_tensor* tensor)
+{
+  return tensor ? popnet_storage_size(tensor->dtype, tensor->shape) : 0;
+}
 
 namespace
 {
